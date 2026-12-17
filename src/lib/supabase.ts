@@ -1,9 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { AppState } from 'react-native';
+import Constants from 'expo-constants';
+import { AppState, Platform } from 'react-native';
 import { ApiError } from './errors';
 
-export const supabase = createClient(process.env.EXPO_PUBLIC_SUPABASE_URL!, process.env.EXPO_PUBLIC_SUPABASE_KEY!, {
+// A local API at 127.0.0.1 is this computer. Android reaches it through `adb reverse`; an iPhone has no such
+// thing, so in development it uses the computer's address on the Wi-Fi, the one it already loads the app from.
+const devHost = __DEV__ && Platform.OS === 'ios' ? Constants.expoConfig?.hostUri?.split(':')[0] : undefined;
+export const supabaseUrl = devHost ? process.env.EXPO_PUBLIC_SUPABASE_URL!.replace(/127\.0\.0\.1|localhost/, devHost) : process.env.EXPO_PUBLIC_SUPABASE_URL!;
+
+export const supabase = createClient(supabaseUrl, process.env.EXPO_PUBLIC_SUPABASE_KEY!, {
   auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
 

@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { getLocales } from 'expo-localization';
 import { router } from 'expo-router';
-import { ArrowRight, DollarSign, Plus, Share2 } from 'lucide-react-native';
+import { ArrowRight, Check, DollarSign, Plus, Share2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
 import type { Deal } from '../../../supabase/functions/api/contract';
-import { Button, Field, Notice, Screen, Txt } from '../../components';
+import { Button, Field, Notice, Screen, Sheet, Txt } from '../../components';
 import { createDeal, shareDeal } from '../../features/deals/actions';
 import { DealCode } from '../../features/deals/components/DealCode';
 import { useNow } from '../../features/deals/components/useNow';
@@ -14,7 +14,7 @@ import { useMe } from '../../features/wallet/useMe';
 import { ApiError, errorText } from '../../lib/api';
 import { afterFee, decimals, money } from '../../lib/money';
 import { meetBy as meetByText } from '../../lib/time';
-import { space } from '../../theme/tokens';
+import { space, useTheme } from '../../theme/tokens';
 
 const DRAFT = 'dokil.new-deal.v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,6 +41,9 @@ export default function NewDeal() {
   const meetBy = meetByIso ? new Date(meetByIso) : tomorrow;
   const [problem, setProblem] = useState<{ text: string; noRate: boolean } | null>(null);
   const [made, setMade] = useState<Deal | null>(null);
+  const t = useTheme();
+  const scheme = useColorScheme() === 'light' ? 'light' : 'dark'; // as useTheme decides
+  const [picking, setPicking] = useState<Date | null>(null); // iOS only: the time on the wheel while the sheet is open
 
   useEffect(() => {
     AsyncStorage.getItem(DRAFT).then((saved) => JSON.parse(saved ?? 'null') as Draft | null, () => null).then((saved) =>
@@ -56,13 +59,16 @@ export default function NewDeal() {
   const passed = meetBy.getTime() <= now;
 
   const pickTime = (day: Date) => DateTimePickerAndroid.open({
-    mode: 'time', value: day, onValueChange: (_, at) => change({ meetBy: at.toISOString() }),
+    mode: 'time', value: day, onChange: (e, at) => { if (e.type === 'set' && at) change({ meetBy: at.toISOString() }); },
   });
-  const pickDay = () => DateTimePickerAndroid.open({
+  // iOS has no dialog API, so the picker sits in a sheet. A passed time starts at now, so confirming never keeps it.
+  const pickIos = () => setPicking(new Date(Math.max(meetBy.getTime(), Date.now())));
+  const pickDay = () => Platform.OS === 'ios' ? pickIos() : DateTimePickerAndroid.open({
     mode: 'date',
     value: meetBy,
     minimumDate: new Date(),
-    onValueChange: (_, day) => {
+    onChange: (e, day) => {
+      if (e.type !== 'set' || !day) return;
       change({ meetBy: day.toISOString() });
       pickTime(day);
     },
@@ -135,6 +141,31 @@ export default function NewDeal() {
           error={passed ? 'That time has passed. Pick a later one' : null}
           hint="After this time, the payer can take the money back"
         />
+        {Platform.OS === 'ios' ? (
+          <Sheet open={!!picking} onClose={() => setPicking(null)}>
+            <View style={styles.sheet}>
+              <Txt v="heading" accessibilityRole="header">Meet by</Txt>
+              {/* Inline: day taps and sideways month swipes do not fight the sheet's downward drag. */}
+              <DateTimePicker
+                mode="datetime"
+                display="inline"
+                value={picking ?? meetBy}
+                minimumDate={new Date()}
+                themeVariant={scheme}
+                accentColor={t.ink}
+                onChange={(e, at) => { if (e.type === 'set' && at) setPicking(at); }}
+              />
+              <Button
+                label="Set time"
+                icon={Check}
+                onPress={() => {
+                  if (picking) change({ meetBy: picking.toISOString() });
+                  setPicking(null);
+                }}
+              />
+            </View>
+          </Sheet>
+        ) : null}
         {problem ? (
           <Notice
             tone="danger"
@@ -161,4 +192,5 @@ const styles = StyleSheet.create({
   price: { gap: space.s },
   made: { gap: space.xl, alignItems: 'center', paddingTop: space.s, paddingBottom: space.l },
   center: { textAlign: 'center' },
+  sheet: { gap: space.xl },
 });

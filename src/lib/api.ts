@@ -1,10 +1,10 @@
 import type { Api } from '../../supabase/functions/api/contract';
 import { ApiError } from './errors';
-import { accessToken, renewSession } from './supabase';
+import { accessToken, renewSession, supabaseUrl } from './supabase';
 
 export { ApiError, errorText } from './errors';
 
-const BASE = `${process.env.EXPO_PUBLIC_SUPABASE_URL}/functions/v1/api`;
+const BASE = `${supabaseUrl}/functions/v1/api`;
 
 /** Without an answer to one of these, money may have moved. Anything else is safe to ask again. */
 const MOVES = /payments|submit|release|refund|resume|cancel/;

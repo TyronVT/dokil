@@ -1,10 +1,12 @@
-import { router, usePreventRemove } from 'expo-router';
+import { usePreventRemove } from '@react-navigation/native';
+import { router } from 'expo-router';
 import { AtSign, Fingerprint, RotateCcw, Settings } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { Button, Notice, Screen, Txt } from '../components';
 import { fingerprintReady, finishSetup, loadDraft, openFingerprintSettings, startAgain } from '../features/wallet/setup';
 import { useStage } from '../features/wallet/useStage';
+import { bio } from '../lib/biometry';
 import { errorText, hasCode } from '../lib/errors';
 import { space } from '../theme/tokens';
 
@@ -71,7 +73,9 @@ export default function Protect() {
             </>
           ) : (
             <>
-              <Txt>Your fingerprints changed, so this phone can't open your old wallet.</Txt>
+              <Txt>
+                {bio("Your fingerprints changed, so this phone can't open your old wallet.", "Face ID was set up again, so this phone can't open your old wallet.")}
+              </Txt>
               <Txt tone="text2">The money in it can't be recovered. You can make a new wallet now. It needs a new handle.</Txt>
               {notice}
             </>
@@ -86,21 +90,27 @@ export default function Protect() {
       title="Protect your money"
       back={!working && router.canGoBack()}
       footer={
-        finger === 'ready' ? <Button label="Use fingerprint" icon={Fingerprint} onPress={protect} />
+        finger === 'ready' ? <Button label={bio('Use fingerprint', 'Use Face ID')} icon={Fingerprint} onPress={protect} />
         : finger === 'none-enrolled' ? <Button label="Open settings" icon={Settings} onPress={() => run(openFingerprintSettings)} />
         : undefined
       }
     >
       <View style={{ gap: space.l, paddingBottom: space.l }}>
-        {finger === 'ready' && <Txt tone="text2">Only your fingerprint can send money from this phone.</Txt>}
+        {finger === 'ready' && <Txt tone="text2">Only your {bio('fingerprint', 'Face ID')} can send money from this phone.</Txt>}
         {finger === 'none-enrolled' && (
           <Txt tone="text2">
-            Your fingerprint is what protects your money, and this phone has none saved yet. Add one in the settings, then come back here.
+            {bio(
+              'Your fingerprint is what protects your money, and this phone has none saved yet. Add one in the settings, then come back here.',
+              "Face ID is what protects your money, and it isn't set up on this phone yet. Set it up in Settings under Face ID & Passcode, then come back here.",
+            )}
           </Txt>
         )}
         {finger === 'unsupported' && (
           <Txt tone="text2">
-            This phone has no fingerprint reader that Dokil can use, so it can't protect your money. Use Dokil on a phone that has one.
+            {bio(
+              "This phone has no fingerprint reader that Dokil can use, so it can't protect your money. Use Dokil on a phone that has one.",
+              "Dokil can't use Face ID on this phone, so it can't protect your money. If Face ID is turned off for Dokil, turn it on in Settings, then come back here.",
+            )}
           </Txt>
         )}
         {working && (

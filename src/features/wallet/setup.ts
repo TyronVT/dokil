@@ -3,6 +3,7 @@ import { Keypair } from '@stellar/stellar-sdk';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { hasHardwareAsync } from 'expo-local-authentication';
 import { canUseBiometricAuthentication } from 'expo-secure-store';
+import { Linking, Platform } from 'react-native';
 import type { Profile } from '../../../supabase/functions/api/contract';
 import { api } from '../../lib/api';
 import { ApiError, hasCode } from '../../lib/errors';
@@ -19,7 +20,11 @@ export { type Draft, loadDraft, saveDraft } from './saved';
 
 const PROMPT = 'Protect your wallet';
 
-/** Asks for the same strength the key needs, so a phone with only a simple face unlock counts as `none-enrolled`. */
+/**
+ * Asks for the same strength the key needs, so a phone with only a simple face unlock counts as `none-enrolled`.
+ * On iOS that is also what a phone without a passcode or with Face ID locked counts as; `unsupported` there means no
+ * Face ID or Touch ID, or Face ID turned off for Dokil.
+ */
 export async function fingerprintReady(): Promise<'ready' | 'none-enrolled' | 'unsupported'> {
   if (canUseBiometricAuthentication()) return 'ready';
   return await hasHardwareAsync() ? 'none-enrolled' : 'unsupported';
@@ -27,6 +32,7 @@ export async function fingerprintReady(): Promise<'ready' | 'none-enrolled' | 'u
 
 /** Comes back when the person does. Check `fingerprintReady` again then. */
 export async function openFingerprintSettings() {
+  if (Platform.OS === 'ios') return await Linking.openSettings(); // iOS lets apps open only their own page in Settings
   try {
     await IntentLauncher.startActivityAsync(IntentLauncher.ActivityAction.BIOMETRIC_ENROLL, {
       extra: { 'android.provider.extra.BIOMETRIC_AUTHENTICATORS_ALLOWED': 15 }, // BIOMETRIC_STRONG

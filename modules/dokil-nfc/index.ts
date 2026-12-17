@@ -1,4 +1,4 @@
-import { NativeModule, requireNativeModule } from 'expo';
+import { NativeModule, requireOptionalNativeModule } from 'expo';
 
 export type NfcStatus = 'ready' | 'off' | 'unsupported';
 export type TouchProof = { sessionId: string; challenge: string; mac: string };
@@ -16,4 +16,14 @@ declare class DokilNfcModule extends NativeModule<Events> {
   stop(): Promise<void>;
   openNfcSettings(): void;
 }
-export default requireNativeModule<DokilNfcModule>('DokilNfc');
+// iPhone has no module: it reports no NFC, and the app offers codes and QR instead.
+const noNfc = {
+  status: () => 'unsupported',
+  arm: async () => {},
+  startReading: async () => {},
+  stop: async () => {},
+  openNfcSettings: () => {},
+  addListener: () => ({ remove: () => {} }),
+} as unknown as DokilNfcModule;
+
+export default requireOptionalNativeModule<DokilNfcModule>('DokilNfc') ?? noNfc;

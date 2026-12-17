@@ -100,6 +100,20 @@ npx expo run:android --device
 
 The phone needs a fingerprint enrolled. A new wallet gets 3 test USDC.
 
+Building for Android needs Java 17 or 21. Java 25, which newer Android Studio versions bring, stops Gradle.
+
+### iPhone
+
+An iPhone pays and receives with QR codes and deal codes. It cannot take part in a touch: receiving one needs card emulation, which Apple only allows for approved apps in the European Economic Area.
+
+You need a Mac with Xcode 16.1 or later, CocoaPods, and Face ID or Touch ID set up on the iPhone. Turn on Developer Mode on the iPhone, put it on the same Wi-Fi as the Mac, then:
+
+```sh
+npx expo run:ios --device
+```
+
+In development the app reaches the local API through the Mac's Wi-Fi address, the one it loads the app from, so `adb reverse` is not needed. The first install with a free Apple ID works for 7 days.
+
 ## Release APK
 
 A release build refuses plain http, so it needs a hosted Supabase project.
@@ -134,7 +148,7 @@ The timing of the touch animation can be judged in a browser by opening [`design
 
 ## What is next
 
-- iPhone, using a QR code in place of the touch
+- Paying by touch from an iPhone, which can read an Android phone that receives
 - Moving a wallet to a new phone
 - Mainnet, with an independent party holding the dispute key
 - Partners for turning the money into cash

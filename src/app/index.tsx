@@ -16,6 +16,7 @@ import type { RunningPayment } from '../features/pay/running';
 import { useRunningPayment } from '../features/pay/useRunningPayment';
 import { useMe } from '../features/wallet/useMe';
 import { ApiError } from '../lib/api';
+import { bio } from '../lib/biometry';
 import { usdc } from '../lib/money';
 import { dayLabel } from '../lib/time';
 import { hit, space, useTheme } from '../theme/tokens';
@@ -104,7 +105,10 @@ export default function Home() {
         )}
         {!warned && !!balance && (
           <Notice
-            text="If you lose this phone, delete the app or change the fingerprints saved on it, the money in this wallet can't be recovered."
+            text={bio(
+              "If you lose this phone, delete the app or change the fingerprints saved on it, the money in this wallet can't be recovered.",
+              "If you lose this phone, delete the app or set up Face ID again, the money in this wallet can't be recovered.",
+            )}
             action={{ label: 'OK', icon: Check, onPress: () => { setWarned(true); void AsyncStorage.setItem(WARNED, 'yes'); } }}
           />
         )}

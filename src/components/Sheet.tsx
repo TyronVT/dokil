@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, ScrollView, usePanGesture } from 'react-native-gesture-handler';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -75,14 +75,16 @@ export function Sheet({ open, onClose, children, onShow, locked = false }: Props
     y.set(withSpring(0, GLIDE));
   };
 
-  const pan = usePanGesture({
-    enabled: !locked,
-    activeOffsetY: [-10, 10],
-    failOffsetX: [-24, 24],
-    onActivate: () => {
+  const scroll = Gesture.Native();
+  const pan = Gesture.Pan()
+    .enabled(!locked)
+    .activeOffsetY([-10, 10])
+    .failOffsetX([-24, 24])
+    .simultaneousWithExternalGesture(scroll)
+    .onStart(() => {
       base.set(y.get());
-    },
-    onUpdate: (e) => {
+    })
+    .onUpdate((e) => {
       // Content scrolls first. The sheet moves from where the content reached its top.
       if (scrolled.get() > 0) {
         base.set(-e.translationY);
@@ -90,11 +92,11 @@ export function Sheet({ open, onClose, children, onShow, locked = false }: Props
       }
       const next = base.get() + e.translationY;
       y.set(next > 0 ? next : tall ? 0 : next / (1 - next / 24)); // pulls up by 24 at most
-    },
-    onDeactivate: (e) => {
+    })
+    .onEnd((e, success) => {
       const flicked = e.velocityY > FLICK && y.get() > 0;
       const far = y.get() > height.get() * 0.4 && e.velocityY > -FLICK;
-      if (!e.canceled && (flicked || far)) {
+      if (success && (flicked || far)) {
         scheduleOnRN(onClose);
         y.set(withSpring(height.get(), { ...SNAP, velocity: e.velocityY }, (finished) => {
           if (finished) scheduleOnRN(settled);
@@ -102,8 +104,7 @@ export function Sheet({ open, onClose, children, onShow, locked = false }: Props
       } else {
         y.set(withSpring(0, { ...GLIDE, velocity: y.get() > 0 ? e.velocityY : 0 }));
       }
-    },
-  });
+    });
 
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
   const scrimStyle = useAnimatedStyle(() => ({
@@ -145,8 +146,8 @@ export function Sheet({ open, onClose, children, onShow, locked = false }: Props
             {/* Covers the gap when the sheet is pulled up past its end. */}
             <View style={{ position: 'absolute', top: '100%', left: 0, right: 0, height: space.xxl, backgroundColor: t.raised }} />
             <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, marginTop: space.s, backgroundColor: t.control, opacity: locked ? 0 : 1 }} />
+            <GestureDetector gesture={scroll}>
             <ScrollView
-              simultaneousWith={pan}
               scrollEnabled={tall}
               overScrollMode="never"
               keyboardShouldPersistTaps="handled"
@@ -164,6 +165,7 @@ export function Sheet({ open, onClose, children, onShow, locked = false }: Props
               contentContainerStyle={{ paddingHorizontal: space.screen, paddingTop: space.l, paddingBottom: space.l }}>
               {last.current}
             </ScrollView>
+            </GestureDetector>
             <View style={{ height: bottom }} />
           </Animated.View>
         </GestureDetector>

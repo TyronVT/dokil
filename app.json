@@ -8,8 +8,13 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "platforms": [
-      "android"
+      "android",
+      "ios"
     ],
+    "ios": {
+      "bundleIdentifier": "com.a2tlabs.dokil",
+      "supportsTablet": false
+    },
     "android": {
       "package": "com.a2tlabs.dokil",
       "permissions": [
@@ -29,12 +34,18 @@
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Dokil uses Face ID so only you can send money from this phone."
+        }
+      ],
       "expo-font",
       [
         "expo-camera",
         {
           "cameraPermission": "Dokil uses the camera to scan a payment code.",
+          "microphonePermission": false,
           "recordAudioAndroid": false
         }
       ],
@@ -58,8 +69,7 @@
           }
         }
       ],
-      "expo-localization",
-      "@react-native-community/datetimepicker"
+      "expo-localization"
     ]
   }
 }

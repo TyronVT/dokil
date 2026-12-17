@@ -45,7 +45,7 @@ half4 main(float2 p) {
   return half4(half3(colour * a), half(a));
 }`)!;
 
-const tick = Skia.PathBuilder.Make().moveTo(-21, 1).lineTo(-7, 15).lineTo(21, -14).build();
+const tick = Skia.Path.Make().moveTo(-21, 1).lineTo(-7, 15).lineTo(21, -14);
 
 // Drawn as text over the canvas, so names in any script get a font that has them.
 function Initial({ name, up, gap, check, scale }: {

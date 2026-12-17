@@ -9,6 +9,7 @@ import { CurrencyField } from '../features/wallet/components/CurrencyField';
 import { useMe } from '../features/wallet/useMe';
 import { updateProfile } from '../features/wallet/useProfileEdit';
 import { errorText } from '../lib/api';
+import { bio } from '../lib/biometry';
 import { space } from '../theme/tokens';
 
 const NFC = {
@@ -75,7 +76,10 @@ export default function Settings() {
         <Card>
           <Txt v="bodyStrong">This wallet can't move to another phone</Txt>
           <Txt tone="text2">
-            If you lose this phone, delete the app or change the fingerprints saved on it, the money in this wallet can't be recovered.
+            {bio(
+              "If you lose this phone, delete the app or change the fingerprints saved on it, the money in this wallet can't be recovered.",
+              "If you lose this phone, delete the app or set up Face ID again, the money in this wallet can't be recovered.",
+            )}
           </Txt>
         </Card>
       </View>
