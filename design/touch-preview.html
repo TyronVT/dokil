@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dokil touch scene</title>
+<style>
+  :root {
+    --bg: #F5F4F6; --surface: #FFFFFF; --line: #E6E3E8; --control: #89848F;
+    --text: #171519; --text2: #55515A; --text3: #6B6671; --ink: #171519; --on-ink: #FFFFFF;
+    color-scheme: light;
+  }
+  :root[data-theme=dark] {
+    --bg: #0E0D0F; --surface: #18171A; --line: #2B292E; --control: #716D77;
+    --text: #F6F4F7; --text2: #B9B5BE; --text3: #928D98; --ink: #F6F4F7; --on-ink: #141216;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh; padding: 24px 20px 40px; background: var(--bg); color: var(--text2);
+    font: 16px/24px "Plus Jakarta Sans", system-ui, sans-serif;
+  }
+  main { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 64px; max-width: 920px; margin: 0 auto; }
+  .phone { flex: 1 1 340px; max-width: 400px; text-align: center; }
+  .side { flex: 1 1 340px; max-width: 440px; }
+  #scene { display: block; width: 100%; height: 420px; overflow: visible; }
+  #scene text { font-size: 28px; font-weight: 700; fill: #141216; text-anchor: middle; dominant-baseline: central; }
+  #says { min-height: 52px; color: var(--text); font-size: 20px; line-height: 26px; font-weight: 600; text-wrap: balance; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1 { color: var(--text); font-size: 28px; line-height: 34px; letter-spacing: -.6px; }
+  .side > p { margin-top: 8px; }
+  ol { list-style: none; padding: 0; margin: 24px 0; border-top: 1px solid var(--line); }
+  li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  li span { color: var(--text3); }
+  li small { display: block; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--text3); }
+  li[aria-current] b { color: var(--text); }
+  li b { font-weight: 400; }
+  li[aria-current] b { font-weight: 600; }
+  .buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  button {
+    display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px;
+    border: 1px solid var(--control); border-radius: 12px; background: none; color: var(--text);
+    font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button:active { opacity: .85; }
+  button.filled { grid-column: 1 / -1; min-height: 56px; border: 0; background: var(--ink); color: var(--on-ink); font-size: 17px; }
+  .buttons button:not(.filled) { flex-direction: column; gap: 4px; min-height: 64px; font-size: 13px; line-height: 18px; }
+  button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  label { display: flex; align-items: center; gap: 12px; min-height: 48px; color: var(--text); }
+  label output { margin-left: auto; }
+  input { accent-color: var(--ink); }
+  input[type=range] { flex: 1; min-width: 0; height: 48px; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+</style>
+
+<main>
+  <section class="phone">
+    <svg id="scene" viewBox="-180 -210 360 420" role="img" aria-label="Two circles, apricot below and periwinkle above">
+      <defs>
+        <!-- Blur, then sharpen the alpha: close shapes grow a neck and join. -->
+        <filter id="goo" filterUnits="userSpaceOnUse" x="-180" y="-260" width="360" height="520" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="16"/>
+          <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/>
+        </filter>
+        <filter id="glow" filterUnits="userSpaceOnUse" x="-320" y="-400" width="640" height="800" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="44"/>
+        </filter>
+      </defs>
+      <g opacity=".22" filter="url(#glow)"><circle class="them"/><circle class="you"/></g>
+      <g filter="url(#goo)"><circle class="them"/><circle class="you"/></g>
+      <text id="them">A</text>
+      <text id="you">B</text>
+      <path id="tick" d="M-21 1-7 15 21-14" pathLength="1" stroke-dasharray="1 2" fill="none" stroke="#141216" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <p id="says" aria-live="polite"></p>
+    <p class="num" id="clock"></p>
+    <div class="buttons">
+      <button data-go="waiting"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="3.5"/><circle cx="12" cy="18" r="3.5"/></svg>Waiting</button>
+      <button data-go="met"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><circle cx="12" cy="15" r="6"/></svg>Touch</button>
+      <button data-go="done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Paid</button>
+      <button data-go="failed"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>Failed</button>
+      <button class="filled" id="replay"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/></svg>Replay</button>
+    </div>
+  </section>
+
+  <section class="side">
+    <h1>The touch scene</h1>
+    <p>Ben's phone, receiving from Ana. Press any state at any moment. The motion turns round from where it is, as it does in the app.</p>
+    <ol>
+      <li data-row="waiting"><span>Waiting</span><div><b>They lean 10 px closer and back every 2.4 s</b><small>Silent</small></div></li>
+      <li data-row="met"><span class="num">0 ms</span><div><b>They pull together, grow a neck and join</b><small>Success haptic. G4 on the receiver, B4 on the sender</small></div></li>
+      <li data-row="rest"><span class="num">520 ms</span><div><b>One pink circle rests while the sheet is up</b><small>Silent</small></div></li>
+      <li data-row="done"><span>Paid</span><div><b>A check mark draws itself in 320 ms</b><small>Light haptic. D5, quiet</small></div></li>
+      <li data-row="failed"><span>Failed</span><div><b>The circles part again</b><small>Error haptic, no sound</small></div></li>
+    </ol>
+    <label>Speed <input type="range" id="speed" min="0.1" max="1" step="0.1" value="1"><output class="num" id="speedText">1.0x</output></label>
+    <label><input type="checkbox" id="dark"> Dark</label>
+    <label><input type="checkbox" id="still"> Animations off</label>
+  </section>
+</main>
+
+<script>
+// The values of src/theme/motion.ts, and the same motion as src/components/TouchScene.tsx.
+const MEET = { duration: 520, dampingRatio: 0.72 };
+const GLIDE = { duration: 420, dampingRatio: 1 };
+const DRAW = { duration: 320, ease: bezier(0.77, 0, 0.175, 1) };
+const FADE_OUT = { duration: 120, ease: bezier(0.4, 0, 1, 1) };
+const LEAN = { duration: 1200, ease: (t) => (1 - Math.cos(Math.PI * t)) / 2 };
+
+const $ = (s) => document.querySelector(s);
+
+function bezier(x1, y1, x2, y2) {
+  const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  return (x) => {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 30; i++) at(x1, x2, (lo + hi) / 2) < x ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+    return at(y1, y2, lo);
+  };
+}
+
+// Reanimated 4's withSpring. It searches for the stiffness that leaves 6e-9 of the energy after 1.5 times `duration`.
+const MASS = 4;
+function spring(s, to, { duration, dampingRatio: zeta }) {
+  const x0 = s.x - to;
+  const v0 = s.v * x0 > 0 ? 0 : s.v; // speed away from the new target is dropped
+  const time = (duration * 1.5) / 1000;
+  const energy = (x, v, k) => 0.5 * k * x * x + 0.5 * MASS * v * v;
+  const left = (k) => {
+    const w = Math.sqrt(k / MASS) * zeta;
+    const e = Math.exp(-w * time);
+    const x = (x0 + (v0 + x0 * w) * time) * e;
+    return energy(x, -w * x + (v0 + x0 * w) * e, k) / energy(x0, v0, k) - 6e-9;
+  };
+  let lo = Number.EPSILON, hi = 8e3, k = hi / 2;
+  for (let i = 0; i < 100 && Math.abs(left(k)) > 6e-12; i++) {
+    left(k) > 0 ? (lo = k) : (hi = k);
+    k = (lo + hi) / 2;
+  }
+  const w0 = Math.sqrt(k / MASS);
+  const w1 = w0 * Math.sqrt(1 - zeta ** 2);
+  let t = 0;
+  s.run = x0 === 0 && v0 === 0 ? null : (dt) => {
+    t += dt / 1000;
+    const e = Math.exp(-zeta * w0 * t);
+    const b = v0 + zeta * w0 * x0;
+    const [sin, cos] = w1 ? [Math.sin(w1 * t) / w1, Math.cos(w1 * t)] : [t, 1];
+    const d = e * (x0 * cos + b * sin);
+    s.x = to + d;
+    s.v = -zeta * w0 * d + e * (b * cos - w1 * w1 * x0 * sin);
+    if (energy(d, s.v, k) / energy(x0, v0, k) <= 6e-9) Object.assign(s, { x: to, v: 0, run: null });
+  };
+}
+
+function timing(s, to, { duration, ease }, delay = 0, then) {
+  const from = s.x;
+  let t = -delay;
+  s.run = (dt) => {
+    t += dt;
+    const p = Math.min(1, Math.max(0, t / duration));
+    s.x = from + (to - from) * ease(p);
+    if (p === 1) { s.run = null; then?.(); }
+  };
+}
+
+const breath = { x: 0, v: 0 }, meet = { x: 0, v: 0 }, check = { x: 0, v: 0 }, name = { x: 0, v: 0 };
+const still = $('#still');
+let state = 'waiting';
+let since = 0; // ms since the touch, in slowed time
+let plan = []; // what Replay still has to do: [ms from now, state]
+
+const lean = (to) => timing(breath, to, LEAN, 0, () => lean(1 - to));
+
+function go(next) {
+  if (state === 'waiting' || state === 'failed') since = 0;
+  state = next;
+  const together = next === 'met' || next === 'done';
+  breath.run = null;
+  if (next === 'waiting' && !still.checked) lean(1);
+  spring(meet, together ? 1 : 0, together ? MEET : GLIDE);
+  if (next === 'done') timing(check, 1, DRAW, 160);
+  else timing(check, 0, FADE_OUT);
+  timing(name, next === 'waiting' ? 0 : 1, { duration: 180, ease: bezier(0.23, 1, 0.32, 1) });
+  if (still.checked) {
+    Object.assign(meet, { x: together ? 1 : 0, v: 0, run: null });
+    Object.assign(check, { x: next === 'done' ? 1 : 0, run: null });
+    Object.assign(name, { x: next === 'waiting' ? 0 : 1, run: null });
+  }
+  $('#says').textContent = {
+    waiting: 'Hold your phones back to back', met: 'Ana is confirming', done: 'From Ana',
+    failed: 'The payment didn\u2019t go through. Nothing was sent',
+  }[next];
+}
+
+function replay() {
+  for (const s of [breath, meet, check, name]) Object.assign(s, { x: 0, v: 0, run: null });
+  go('waiting');
+  plan = [[1400, 'met'], [1600, 'done']];
+}
+
+const mix = (a, b, t) => `rgb(${a.map((c, i) => Math.round(c + (b[i] - c) * Math.min(1, Math.max(0, t)))).join()})`;
+const YOU = [255, 182, 144], THEM = [163, 181, 255], PINK = [227, 179, 210];
+
+function advance(dt) {
+  if (plan.length && (plan[0][0] -= dt) <= 0) {
+    const [late, next] = plan.shift();
+    go(next);
+    dt = -late;
+  }
+  for (const s of [breath, meet, check, name]) s.run?.(dt);
+  since += dt;
+
+  const m = meet.x;
+  const gap = Math.max(0, 1 - m) * (104 - breath.x * 10);
+  const r = 56 + 8 * Math.min(1, m) + 60 * Math.max(0, m - 1); // only the meeting overshoots, as a swell
+  const set = (who, y, colour) => document.querySelectorAll(`circle.${who}`).forEach((c) => {
+    c.setAttribute('cy', y); c.setAttribute('r', r); c.setAttribute('fill', colour);
+  });
+  set('them', -gap, mix(THEM, PINK, (m - 0.55) / 0.45));
+  set('you', gap, mix(YOU, PINK, (m - 0.55) / 0.45));
+  const faded = Math.max(0, 1 - check.x * 4);
+  $('#them').setAttribute('y', -Math.max(22, gap)); $('#them').setAttribute('opacity', faded * name.x);
+  $('#you').setAttribute('y', Math.max(22, gap)); $('#you').setAttribute('opacity', faded);
+  $('#tick').setAttribute('stroke-dashoffset', 1 - check.x); $('#tick').setAttribute('opacity', check.x > 0 ? 1 : 0);
+
+  const row = state === 'met' && since >= 520 ? 'rest' : state;
+  for (const li of document.querySelectorAll('li')) li.toggleAttribute('aria-current', li.dataset.row === row);
+  $('#clock').textContent = state === 'waiting' ? 'Waiting for a touch' : state === 'failed' ? 'Failed' : `${Math.round(since)} ms since the touch`;
+}
+
+let last;
+function frame(now) {
+  advance(Math.min(64, now - (last ?? now)) * $('#speed').value);
+  last = now;
+  requestAnimationFrame(frame);
+}
+
+for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { plan = []; go(b.dataset.go); };
+$('#replay').onclick = replay;
+still.onchange = () => { plan = []; go(state); };
+$('#speed').oninput = (e) => { $('#speedText').textContent = `${(+e.target.value).toFixed(1)}x`; };
+const theme = () => { document.documentElement.dataset.theme = $('#dark').checked ? 'dark' : 'light'; };
+$('#dark').checked = !matchMedia('(prefers-color-scheme: light)').matches;
+$('#dark').onchange = theme;
+theme();
+// Someone who turned motion off sees a still scene until they press something.
+still.checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+still.checked ? go('waiting') : replay();
+requestAnimationFrame(frame);
+</script>
+</html>

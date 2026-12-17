@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- scripts/make-icons.mjs cuts every PNG from the #blend and #mark below. -->
+  <defs>
+    <linearGradient id="blend" gradientUnits="userSpaceOnUse" x1="0" y1="-190" x2="0" y2="190">
+      <stop offset="0" stop-color="#A3B5FF"/>
+      <stop offset=".25" stop-color="#B3B4F5"/>
+      <stop offset=".5" stop-color="#E3B3D2"/>
+      <stop offset=".75" stop-color="#F8B5A0"/>
+      <stop offset="1" stop-color="#FFB690"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#0E0D0F"/>
+  <!-- Two circles of radius 200, centred 228 above and below the middle. The neck leaves each circle with the
+       circle's own curvature, so no seam shows. The whole mark sits 6 px high, because a true centre looks low. -->
+  <g transform="translate(512 506) scale(.8)">
+    <path id="mark" fill="url(#blend)" d="M133.8-79.4C110.8-58.6 76-37 76 0S110.8 58.6 133.8 79.4A200 200 0 1 1-133.8 79.4C-110.8 58.6-76 37-76 0S-110.8-58.6-133.8-79.4A200 200 0 1 1 133.8-79.4Z"/>
+  </g>
+</svg>

@@ -1,0 +1,7 @@
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+  android:description="@string/dokil_service"
+  android:requireDeviceUnlock="true">
+  <aid-group android:description="@string/dokil_service" android:category="other">
+    <aid-filter android:name="F0446F6B696C01" />
+  </aid-group>
+</host-apdu-service>
