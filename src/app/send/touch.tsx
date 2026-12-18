@@ -155,6 +155,7 @@ export default function SendTouch() {
     <>
       <TouchStage
         title="Send"
+        flow="out"
         back={done ? false : unclear && !problem ? goHome : true}
         state={done ? 'done' : problem ? 'failed' : idle ? 'waiting' : 'met'}
         you={profile?.name}

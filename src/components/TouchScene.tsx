@@ -7,8 +7,8 @@ import Animated, {
   useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { playNote } from '../lib/sound';
-import { DRAW, FADE_OUT, GLIDE, MEET } from '../theme/motion';
-import { side } from '../theme/tokens';
+import { FADE_OUT, GLIDE, MEET, POINT } from '../theme/motion';
+import { side, useTheme } from '../theme/tokens';
 import { Txt } from './Txt';
 
 export type TouchState = 'waiting' | 'met' | 'done' | 'failed';
@@ -16,6 +16,10 @@ export type TouchState = 'waiting' | 'met' | 'done' | 'failed';
 // Drawn in a space 420 tall and scaled to the real height, so the glow is never cut off.
 const TALL = 420;
 const APART = 104;
+// When the money has moved, the two sides stand this far from the middle, with the arrow between them.
+const PARTED = 72;
+const REACH = 21;
+const HEAD = 13;
 const rgb = (hex: string) => Array.from(Skia.Color(hex)).slice(0, 3);
 const YOU = rgb(side.you);
 const THEM = rgb(side.them);
@@ -45,14 +49,15 @@ half4 main(float2 p) {
   return half4(half3(colour * a), half(a));
 }`)!;
 
-const tick = Skia.Path.Make().moveTo(-21, 1).lineTo(-7, 15).lineTo(21, -14);
+// Both point up, from you to them. The scene turns them over for money coming in.
+const shaft = Skia.Path.Make().moveTo(0, REACH).lineTo(0, -REACH);
+const head = Skia.Path.Make().moveTo(-HEAD, HEAD).lineTo(0, 0).lineTo(HEAD, HEAD);
 
 // Drawn as text over the canvas, so names in any script get a font that has them.
-function Initial({ name, up, gap, check, scale }: {
-  name: string; up: 1 | -1; gap: SharedValue<number>; check: SharedValue<number>; scale: number;
+function Initial({ name, up, gap, scale }: {
+  name: string; up: 1 | -1; gap: SharedValue<number>; scale: number;
 }) {
   const follow = useAnimatedStyle(() => ({
-    opacity: Math.max(0, 1 - check.get() * 4),
     transform: [{ translateY: -up * Math.max(22, gap.get()) * scale }, { scale }],
   }));
   return (
@@ -65,19 +70,22 @@ function Initial({ name, up, gap, check, scale }: {
 }
 
 /**
- * Apricot (`you`) below and periwinkle (`them`) above. They meet, rest as one, and get a check mark.
+ * Apricot (`you`) below and periwinkle (`them`) above. They meet and rest as one. When the money has moved they part
+ * again, and an arrow points to the side that got it: `flow` is `out` when you paid and `in` when you were paid.
  * It also gives the sound and haptics of `done` and `failed`. The touch itself buzzes in useTouch.
  */
-export function TouchScene({ state, you, them, height = TALL }: {
-  state: TouchState; you?: string; them?: string; height?: number;
+export function TouchScene({ state, flow, you, them, height = TALL }: {
+  state: TouchState; flow: 'out' | 'in'; you?: string; them?: string; height?: number;
 }) {
+  const t = useTheme();
   const still = useReducedMotion();
   const scale = height / TALL;
   const px = 1 / (scale * PixelRatio.get()); // read here, because the UI thread has no PixelRatio
   const width = useSharedValue(0);
   const breath = useSharedValue(0); // 0 to 1, how far they lean in while waiting
   const meet = useSharedValue(state === 'done' ? 1 : 0); // 0 apart, 1 one shape
-  const check = useSharedValue(0);
+  const part = useSharedValue(0); // 0 one shape, 1 two sides with room for the arrow
+  const arrow = useSharedValue(0); // how much of it is drawn
 
   useEffect(() => {
     if (state === 'waiting' && !still) {
@@ -88,22 +96,24 @@ export function TouchScene({ state, you, them, height = TALL }: {
     }
     const together = state === 'met' || state === 'done';
     meet.set(withSpring(together ? 1 : 0, together ? MEET : GLIDE));
-    check.set(state === 'done' ? withDelay(still ? 0 : 160, withTiming(1, DRAW)) : withTiming(0, FADE_OUT));
+    const done = state === 'done';
+    part.set(done ? withDelay(still ? 0 : 40, withSpring(1, GLIDE)) : withSpring(0, GLIDE));
+    arrow.set(done ? withDelay(still ? 0 : 300, withTiming(1, POINT)) : withTiming(0, FADE_OUT));
 
-    if (state === 'done') {
+    if (done) {
       void playNote('paid');
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     } else if (state === 'failed') {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
-  }, [state, still, breath, meet, check]);
+  }, [state, still, breath, meet, part, arrow]);
 
-  const gap = useDerivedValue(() => Math.max(0, 1 - meet.get()) * (APART - breath.get() * 10));
+  const gap = useDerivedValue(() => Math.max(0, 1 - meet.get()) * (APART - breath.get() * 10) + part.get() * PARTED);
   const uniforms = useDerivedValue(() => ({
     centre: [0, 0],
     gap: gap.get(),
     // One shape rests at 64. Past 1 the spring swells it, which is the only overshoot in the app.
-    r: 56 - 8 * Math.min(1, meet.get()) + 60 * Math.max(0, meet.get() - 1),
+    r: 56 - 8 * Math.min(1, meet.get()) + 60 * Math.max(0, meet.get() - 1) - 12 * part.get(),
     px,
     you: YOU,
     them: THEM,
@@ -112,7 +122,10 @@ export function TouchScene({ state, you, them, height = TALL }: {
   const place = useDerivedValue(() => [
     { translateX: width.get() / 2 }, { translateY: height / 2 }, { scale },
   ]);
-  const checkOpacity = useDerivedValue(() => (check.get() > 0 ? 1 : 0));
+  const arrowOpacity = useDerivedValue(() => (arrow.get() > 0 ? 1 : 0)); // a round end would leave a dot
+  const tip = useDerivedValue(() => [
+    { translateY: REACH - 2 * REACH * arrow.get() }, { scale: Math.min(1, (2 * REACH * arrow.get()) / HEAD) },
+  ]);
 
   return (
     <View
@@ -124,14 +137,17 @@ export function TouchScene({ state, you, them, height = TALL }: {
       <Canvas style={StyleSheet.absoluteFill}>
         <Group transform={place}>
           <Fill><Shader source={drops} uniforms={uniforms} /></Fill>
-          <Path
-            path={tick} style="stroke" strokeWidth={5} strokeCap="round" strokeJoin="round"
-            color={side.onSide} start={0} end={check} opacity={checkOpacity}
-          />
+          <Group
+            transform={[{ scaleY: flow === 'out' ? 1 : -1 }]} opacity={arrowOpacity}
+            color={t.text} style="stroke" strokeWidth={5} strokeCap="round" strokeJoin="round"
+          >
+            <Path path={shaft} end={arrow} />
+            <Group transform={tip}><Path path={head} /></Group>
+          </Group>
         </Group>
       </Canvas>
-      {you ? <Initial name={you} up={-1} gap={gap} check={check} scale={scale} /> : null}
-      {them ? <Initial name={them} up={1} gap={gap} check={check} scale={scale} /> : null}
+      {you ? <Initial name={you} up={-1} gap={gap} scale={scale} /> : null}
+      {them ? <Initial name={them} up={1} gap={gap} scale={scale} /> : null}
     </View>
   );
 }

@@ -13,4 +13,6 @@ export const TENSION = { duration: 320, dampingRatio: 0.7, reduceMotion };
 export const WOBBLE = { duration: 1200, dampingRatio: 0.26, reduceMotion };
 export const FADE_IN = { duration: 180, easing: Easing.bezier(0.23, 1, 0.32, 1), reduceMotion };
 export const FADE_OUT = { duration: 120, easing: Easing.bezier(0.4, 0, 1, 1), reduceMotion };
+/** The arrow between the two sides when the money has moved. Starts at once, so no dot waits on screen. */
+export const POINT = { duration: 340, easing: Easing.bezier(0.23, 1, 0.32, 1), reduceMotion };
 export const DRAW = { duration: 320, easing: Easing.bezier(0.77, 0, 0.175, 1), reduceMotion };

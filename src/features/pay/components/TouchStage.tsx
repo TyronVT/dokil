@@ -5,6 +5,8 @@ import { space } from '../../../theme/tokens';
 
 type Props = {
   state: 'waiting' | 'met' | 'done' | 'failed';
+  /** `out` when this phone pays, `in` when it is paid. */
+  flow: 'out' | 'in';
   /** Names of the two sides, as soon as they are known. They give the initials. */
   you?: string;
   them?: string;
@@ -17,11 +19,11 @@ type Props = {
 };
 
 /** The touch scene with one line of text. Keep it mounted from waiting to done so the scene plays through. */
-export function TouchStage({ state, you, them, text, title, back, footer, children }: Props) {
+export function TouchStage({ state, flow, you, them, text, title, back, footer, children }: Props) {
   const { height } = useWindowDimensions();
   return (
     <Screen title={title} back={back} footer={footer}>
-      <TouchScene state={state} you={you} them={them} height={Math.min(420, Math.max(300, height * 0.46))} />
+      <TouchScene state={state} flow={flow} you={you} them={them} height={Math.min(420, Math.max(300, height * 0.46))} />
       <View style={styles.below}>
         <View style={styles.center} accessibilityLiveRegion="polite">
           {text === null

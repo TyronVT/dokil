@@ -4,7 +4,6 @@ import { BackHandler, Linking } from 'react-native';
 import { Amount, Button } from '../../../components';
 import { usdc as usdcText } from '../../../lib/money';
 import { local } from './local';
-import { TouchStage } from './TouchStage';
 
 type Details = { usdc: number; currency: string; rate: number | null; txHash: string | null };
 
@@ -36,18 +35,4 @@ export function DoneFooter({ onDone, label = 'Done', icon = Check }: { onDone: (
     return () => sub.remove();
   }, [onDone]);
   return <Button label={label} icon={icon} onPress={onDone} />;
-}
-
-/**
- * The finished state as a whole screen. `person` is the other side, `you` the name on this phone.
- * Give it the same `title` as the touch screen before it, so the scene stays in place.
- */
-export function DoneView({ title, text, person, you, onDone, ...details }: Details & {
-  title?: string; text: string; person: string; you?: string; onDone: () => void;
-}) {
-  return (
-    <TouchStage title={title} state="done" you={you} them={person} text={text} footer={<DoneFooter onDone={onDone} />}>
-      <DoneDetails {...details} />
-    </TouchStage>
-  );
 }

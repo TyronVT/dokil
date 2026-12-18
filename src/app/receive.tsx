@@ -98,6 +98,7 @@ export default function Receive() {
     <>
       <TouchStage
         title="Receive"
+        flow="in"
         back={!got}
         state={got ? 'done' : failed || state === 'error' ? 'failed' : state === 'touched' ? 'met' : 'waiting'}
         you={profile?.name}

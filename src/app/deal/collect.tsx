@@ -129,6 +129,7 @@ export default function Collect() {
     <>
       <TouchStage
         title="Collect"
+        flow="out"
         back={!paid}
         state={paid ? 'done' : held || (problem && open) ? 'failed' : moving || touched || checking ? 'met' : 'waiting'}
         you={profile?.name}

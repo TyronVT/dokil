@@ -72,6 +72,7 @@ export default function HandOver() {
   return (
     <TouchStage
       title="Hand over"
+      flow="in"
       back={!paid}
       state={paid ? 'done' : held || broken ? 'failed' : moving || state === 'touched' ? 'met' : 'waiting'}
       you={profile?.name}
