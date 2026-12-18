@@ -1,1 +1,5 @@
-{ "platforms": ["android"], "android": { "modules": ["expo.modules.dokilnfc.DokilNfcModule"] } }
+{
+  "platforms": ["android", "ios"],
+  "android": { "modules": ["expo.modules.dokilnfc.DokilNfcModule"] },
+  "ios": { "modules": ["DokilNfcModule"] }
+}

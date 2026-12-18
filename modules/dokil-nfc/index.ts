@@ -16,7 +16,8 @@ declare class DokilNfcModule extends NativeModule<Events> {
   stop(): Promise<void>;
   openNfcSettings(): void;
 }
-// iPhone has no module: it reports no NFC, and the app offers codes and QR instead.
+// Without the native module, as in the simulator, the phone reports no NFC and the app offers codes and QR instead.
+// On a real iPhone the module touches other iPhones through Nearby Interaction, see ios/NearTouch.swift.
 const noNfc = {
   status: () => 'unsupported',
   arm: async () => {},

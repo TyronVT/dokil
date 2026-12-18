@@ -104,7 +104,7 @@ Building for Android needs Java 17 or 21. Java 25, which newer Android Studio ve
 
 ### iPhone
 
-An iPhone pays and receives with QR codes and deal codes. It cannot take part in a touch: receiving one needs card emulation, which Apple only allows for approved apps in the European Economic Area.
+An iPhone pays and receives with QR codes and deal codes with any phone. Two iPhones (iPhone 11 or later) can also touch: an iPhone cannot act as an NFC card for another app, so they measure their distance with Nearby Interaction and exchange the same proof once they are held together. An iPhone and an Android phone cannot touch each other.
 
 You need a Mac with Xcode 16.1 or later, CocoaPods, and Face ID or Touch ID set up on the iPhone. Turn on Developer Mode on the iPhone, put it on the same Wi-Fi as the Mac, then:
 

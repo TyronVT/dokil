@@ -13,7 +13,15 @@
     ],
     "ios": {
       "bundleIdentifier": "com.a2tlabs.dokil",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSNearbyInteractionUsageDescription": "Dokil measures how close the other phone is, so money moves only when you hold the phones together.",
+        "NSLocalNetworkUsageDescription": "Dokil finds the other phone nearby when you hold the phones together to pay.",
+        "NSBonjourServices": [
+          "_dokil-touch._tcp",
+          "_dokil-touch._udp"
+        ]
+      }
     },
     "android": {
       "package": "com.a2tlabs.dokil",
