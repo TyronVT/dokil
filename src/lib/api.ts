@@ -18,6 +18,8 @@ async function ask(url: string, method: string, body: unknown, timeout: number) 
     apikey: process.env.EXPO_PUBLIC_SUPABASE_KEY!,
     authorization: `Bearer ${await accessToken()}`,
     'content-type': 'application/json',
+    // Next to the database. Supabase would run it near the phone, and every query would cross the world.
+    ...(process.env.EXPO_PUBLIC_SUPABASE_REGION && { 'x-region': process.env.EXPO_PUBLIC_SUPABASE_REGION }),
   };
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), timeout);

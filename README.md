@@ -4,9 +4,9 @@ An Android app for paying someone you meet in person. Money can be sent by holdi
 
 It runs on Stellar testnet. The money in it is test money.
 
+**Android app:** [Dokil 1.0.0](https://github.com/TyronVT/dokil/releases/tag/v1.0.0). Touch needs two Android phones with NFC. Without it, pay with a QR code.
+
 > **Missing: video.** Add the link here.
->
-> **Missing: APK.** Add the link to the GitHub release here.
 >
 > **Missing: explorer links.** Add one payment, one release and one refund from the app.
 
@@ -127,6 +127,8 @@ supabase functions deploy api
 
 # 2. The https URL and the publishable key of that project go in .env.production.local, with the same
 #    two names as in .env.local. It wins over .env.local in a release build, and git ignores it.
+#    Add EXPO_PUBLIC_SUPABASE_REGION, the region of the project's database, such as eu-west-1. Without
+#    it the function runs near the phone instead, and a payment takes more than twice as long.
 
 # 3. Generate the Android project again so it has every setting from app.json, then build.
 npx expo prebuild -p android --clean
