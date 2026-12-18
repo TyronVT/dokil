@@ -1,22 +1,49 @@
 import { usePreventRemove } from '@react-navigation/native';
 import { router } from 'expo-router';
-import { AtSign, Fingerprint, RotateCcw, Settings } from 'lucide-react-native';
+import { AtSign, Check, Circle, Fingerprint, RotateCcw, Settings } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { Button, Notice, Screen, Txt } from '../components';
+import { BusyIcon } from '../components/BusyIcon';
+import { FadeIn } from '../components/FadeIn';
 import { fingerprintReady, finishSetup, loadDraft, openFingerprintSettings, startAgain } from '../features/wallet/setup';
 import { useStage } from '../features/wallet/useStage';
 import { bio } from '../lib/biometry';
 import { errorText, hasCode } from '../lib/errors';
-import { space } from '../theme/tokens';
+import { space, useTheme } from '../theme/tokens';
 
 // Name may not be under this screen, because an unfinished setup opens here.
 const changeName = () => router.dismissTo('/name');
+
+const STEPS = [bio('Lock the wallet to your fingerprint', 'Lock the wallet to Face ID'), 'Open your account', 'Add your test money'];
+
+/** `now` is the step being worked on. The ones before it are done. */
+function Steps({ now }: { now: number }) {
+  const t = useTheme();
+  return (
+    <FadeIn style={{ gap: space.l }}>
+      {STEPS.map((label, i) => (
+        <View
+          key={label}
+          accessible
+          accessibilityLabel={`${label}, ${i < now ? 'done' : i === now ? 'in progress' : 'not started'}`}
+          accessibilityLiveRegion={i === now ? 'polite' : 'none'}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.m }}
+        >
+          <BusyIcon icon={i < now ? Check : Circle} busy={i === now} size={24} color={i > now ? t.control : t.text} />
+          <Txt v={i === now ? 'bodyStrong' : 'body'} tone={i === now ? 'text' : 'text3'} style={{ flex: 1 }}>{label}</Txt>
+        </View>
+      ))}
+      <Txt v="caption" tone="text3">This can take half a minute</Txt>
+    </FadeIn>
+  );
+}
 
 export default function Protect() {
   const stage = useStage();
   const [finger, setFinger] = useState<Awaited<ReturnType<typeof fingerprintReady>> | null>(null);
   const [working, setWorking] = useState(false);
+  const [step, setStep] = useState(0);
   const [error, setError] = useState<{ text: string; handle: boolean; taken: boolean } | null>(null);
   const wasLost = useRef(false);
 
@@ -46,9 +73,10 @@ export default function Protect() {
   const protect = () => run(async () => {
     const draft = await loadDraft();
     if (!draft?.name || !draft.handle) return changeName();
+    setStep(0);
     setWorking(true);
     try {
-      await finishSetup(draft);
+      await finishSetup(draft, (next) => setStep((s) => Math.max(s, next))); // a retry starts over, the list does not
     } finally {
       setWorking(false);
     }
@@ -113,9 +141,7 @@ export default function Protect() {
             )}
           </Txt>
         )}
-        {working && (
-          <Txt tone="text3" accessibilityLiveRegion="polite">Setting up your wallet. This can take half a minute.</Txt>
-        )}
+        {working && <Steps now={step} />}
         {notice}
       </View>
     </Screen>

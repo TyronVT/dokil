@@ -57,10 +57,12 @@ export function suggestHandle(name: string) {
 }
 
 /** Everything that needs the key. Each step can run again, whatever an earlier try got done. */
-async function link(pair: Keypair, draft: Draft): Promise<Profile> {
+async function link(pair: Keypair, draft: Draft, onStep: (step: number) => void): Promise<Profile> {
+  onStep(1);
   for (let tries = 1; ; tries++) {
     try {
       const { nonce } = await api('POST /wallet/start', { body: { publicKey: pair.publicKey() } });
+      onStep(2);
       const trustline = buildTrustline(await rpc.getAccount(pair.publicKey()));
       trustline.sign(pair);
       const { profile } = await api('POST /wallet/finish', {
@@ -84,8 +86,11 @@ async function link(pair: Keypair, draft: Draft): Promise<Profile> {
 /**
  * Creates the wallet, or goes on with one that was left unfinished. A key that exists is never replaced.
  * `HANDLE_TAKEN` means another handle is needed: call this again with it.
+ * `onStep` gets 1 when the key is saved and the account is being opened, and 2 when the test money is on its way.
  */
-export async function finishSetup(input: { name: string; handle: string; currency: string }): Promise<Profile> {
+export async function finishSetup(
+  input: { name: string; handle: string; currency: string }, onStep: (step: number) => void,
+): Promise<Profile> {
   const draft: Draft = { name: input.name.trim(), handle: input.handle, currency: input.currency, ready: true };
   await saveDraft(draft);
   try {
@@ -93,7 +98,7 @@ export async function finishSetup(input: { name: string; handle: string; currenc
     let { profile } = await api('GET /me');
     const key = await getPublicKey();
     if (profile && profile.public_key !== key) throw new ApiError('WALLET_MISSING');
-    profile ??= await (key ? signWith(PROMPT, (pair) => link(pair, draft)) : createWallet((pair) => link(pair, draft)));
+    profile ??= await (key ? signWith(PROMPT, (pair) => link(pair, draft, onStep)) : createWallet((pair) => link(pair, draft, onStep)));
 
     const me = { profile, balance: null, pending: [] };
     queryClient.setQueryData(['me'], me, { updatedAt: 0 });
