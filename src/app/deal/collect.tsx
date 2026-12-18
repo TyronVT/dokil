@@ -15,7 +15,7 @@ import { useDeal } from '../../features/deals/useDeals';
 import { ConfirmSheet, DoneDetails, DoneFooter, TouchStage } from '../../features/pay/components';
 import { useNfcStatus } from '../../features/touch/useNfcStatus';
 import { useSendTouch } from '../../features/touch/useSendTouch';
-import { verifyTouch } from '../../features/touch/verify';
+import { declineTouch, verifyTouch } from '../../features/touch/verify';
 import { useMe } from '../../features/wallet/useMe';
 import { phoneKind } from '../../lib/biometry';
 import { errorText, hasCode } from '../../lib/errors';
@@ -48,9 +48,12 @@ export default function Collect() {
     setChecking(true);
     try {
       const reply = await verifyTouch(read);
-      if (mine !== attempt.current) return;
+      if (mine !== attempt.current) return declineTouch(reply.sessionId);
       if (reply.kind === 'release' && reply.deal.id === id) setTouched({ ...reply, proof: read });
-      else setProblem('That phone is open on something else. Ask them to tap Hand over on this deal');
+      else {
+        declineTouch(reply.sessionId);
+        setProblem('That phone is open on something else. Ask them to tap Hand over on this deal');
+      }
     } catch (e) {
       if (mine === attempt.current) setProblem(errorText(e));
     } finally {
@@ -62,7 +65,21 @@ export default function Collect() {
     void playNote('send');
     void check(proof);
   }, [proof]);
-  useEffect(() => () => { attempt.current++; }, []);
+  // Leaving the screen without an answer is a no as well.
+  const asking = useRef<string | null>(null);
+  asking.current = touched && open && !busy ? touched.sessionId : null;
+  useEffect(() => () => {
+    attempt.current++;
+    if (asking.current) declineTouch(asking.current);
+  }, []);
+
+  function cancel() {
+    if (!touched) return;
+    declineTouch(touched.sessionId);
+    setTouched(null);
+    setPayError(null);
+    setProblem("You didn't confirm. No money moved");
+  }
 
   const ended = !!deal && ['refunding', 'refunded', 'cancelled'].includes(deal.status);
   useEffect(() => {
@@ -158,7 +175,7 @@ export default function Collect() {
         action={`Pay ${seller}`}
         icon={HandCoins}
         onConfirm={pay}
-        onClose={startOver}
+        onClose={cancel}
         error={payError}
         busy={busy}
       />

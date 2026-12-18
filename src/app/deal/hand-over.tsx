@@ -28,7 +28,7 @@ export default function HandOver() {
   const nfc = useNfcStatus();
   const { deal, error: loadError, refetch } = useDeal(id);
   const open = deal?.status === 'locked';
-  const { state, who, error, retry } = useReceive({ kind: 'release', dealId: id, enabled: open && nfc !== 'unsupported' });
+  const { state, who, missed, error, retry } = useReceive({ kind: 'release', dealId: id, enabled: open && nfc !== 'unsupported' });
 
   useEffect(() => {
     if (state === 'touched') void playNote('receive');
@@ -62,7 +62,7 @@ export default function HandOver() {
     : off ? 'NFC is off. Turn it on so the phones can touch'
     : broken ? error
     : state === 'preparing' ? null
-    : 'Hold your phones back to back';
+    : missed ?? 'Hold your phones back to back';
 
   const footer = paid ? <DoneFooter onDone={goHome} />
     : stuck ? <Button label="See the deal" icon={ArrowRight} onPress={() => openDeal(deal.code)} />
@@ -76,6 +76,7 @@ export default function HandOver() {
       flow="in"
       back={!paid}
       state={paid ? 'done' : held || broken ? 'failed' : moving || state === 'touched' ? 'met' : 'waiting'}
+      pulse={moving || state === 'touched'}
       you={profile?.name}
       them={collector}
       text={text}
@@ -90,7 +91,9 @@ export default function HandOver() {
         />
       ) : open && state === 'ready' && !off ? (
         <>
-          <Txt tone="text2" style={styles.center}>Let {collector} look it over first</Txt>
+          <Txt tone="text2" style={styles.center}>
+            {missed ? 'Hold your phones back to back to try again' : `Let ${collector} look it over first`}
+          </Txt>
           <Txt v="caption" tone="text3" style={styles.center}>{phoneKind === 'iPhone' ? 'Both phones must be iPhones' : 'Both phones must be Android'}</Txt>
         </>
       ) : null}

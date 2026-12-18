@@ -7,7 +7,7 @@ import Animated, {
   useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 import { playNote } from '../lib/sound';
-import { FADE_OUT, GLIDE, MEET, POINT } from '../theme/motion';
+import { FADE_IN, FADE_OUT, GLIDE, MEET, POINT } from '../theme/motion';
 import { side, useTheme } from '../theme/tokens';
 import { Txt } from './Txt';
 
@@ -18,6 +18,8 @@ const TALL = 420;
 const APART = 104;
 // When the money has moved, the two sides stand this far from the middle, with the arrow between them.
 const PARTED = 72;
+/** One ring's life. Three are out at a time, so one leaves every 1.2 seconds. */
+const BEAT_MS = 3600;
 const REACH = 21;
 const HEAD = 13;
 const rgb = (hex: string) => Array.from(Skia.Color(hex)).slice(0, 3);
@@ -28,6 +30,7 @@ const MEETING = rgb(side.meet);
 // Two circles joined by a smooth minimum, so they grow a neck like two drops.
 // The colour always passes through `meet` halfway, because apricot straight to periwinkle turns grey.
 const drops = Skia.RuntimeEffect.Make(`
+const float RINGS = 130.0; // how far they travel
 uniform float2 centre;
 uniform float gap;
 uniform float r;
@@ -35,6 +38,8 @@ uniform float px;
 uniform float3 you;
 uniform float3 them;
 uniform float3 meet;
+uniform float beat;
+uniform float pulse;
 
 half4 main(float2 p) {
   float above = length(p - centre + float2(0, gap)) - r;
@@ -46,7 +51,16 @@ half4 main(float2 p) {
   float body = clamp(0.5 - d / px, 0.0, 1.0);
   float glow = 0.2 * exp(-d * d / 900.0);
   float a = max(body, glow);
-  return half4(half3(colour * a), half(a));
+  // Rings that leave the shape one after another and fade on the way out, like radar.
+  float ring = 0.0;
+  for (int i = 0; i < 3; i++) {
+    float age = fract(beat + float(i) / 3.0);
+    float left = 1.0 - age;
+    float off = (d - RINGS * (1.0 - left * left)) / (1.2 + 2.0 * age);
+    ring += left * left * exp(-off * off);
+  }
+  ring *= 0.6 * pulse * (1.0 - body);
+  return half4(half3(colour * a + meet * ring * (1.0 - a)), half(a + ring * (1.0 - a)));
 }`)!;
 
 // Both point up, from you to them. The scene turns them over for money coming in.
@@ -72,10 +86,11 @@ function Initial({ name, up, gap, scale }: {
 /**
  * Apricot (`you`) below and periwinkle (`them`) above. They meet and rest as one. When the money has moved they part
  * again, and an arrow points to the side that got it: `flow` is `out` when you paid and `in` when you were paid.
+ * With `pulse`, the one shape beats and sends out rings while the other person decides.
  * It also gives the sound and haptics of `done` and `failed`. The touch itself buzzes in useTouch.
  */
-export function TouchScene({ state, flow, you, them, height = TALL }: {
-  state: TouchState; flow: 'out' | 'in'; you?: string; them?: string; height?: number;
+export function TouchScene({ state, flow, pulse = false, you, them, height = TALL }: {
+  state: TouchState; flow: 'out' | 'in'; pulse?: boolean; you?: string; them?: string; height?: number;
 }) {
   const t = useTheme();
   const still = useReducedMotion();
@@ -86,6 +101,8 @@ export function TouchScene({ state, flow, you, them, height = TALL }: {
   const meet = useSharedValue(state === 'done' ? 1 : 0); // 0 apart, 1 one shape
   const part = useSharedValue(0); // 0 one shape, 1 two sides with room for the arrow
   const arrow = useSharedValue(0); // how much of it is drawn
+  const beat = useSharedValue(0); // 0 to 1, over and over
+  const rings = useSharedValue(0); // 0 none, 1 all there
 
   useEffect(() => {
     if (state === 'waiting' && !still) {
@@ -108,16 +125,31 @@ export function TouchScene({ state, flow, you, them, height = TALL }: {
     }
   }, [state, still, breath, meet, part, arrow]);
 
+  const calling = pulse && state === 'met';
+  useEffect(() => {
+    if (calling && !still) {
+      beat.set(0);
+      beat.set(withRepeat(withTiming(1, { duration: BEAT_MS, easing: Easing.linear }), -1));
+    }
+    // With animations off the rings stand still around it.
+    rings.set(withTiming(calling ? 1 : 0, calling ? { ...FADE_IN, duration: 600 } : FADE_OUT, (finished) => {
+      if (finished && !calling) cancelAnimation(beat);
+    }));
+  }, [calling, still, beat, rings]);
+
   const gap = useDerivedValue(() => Math.max(0, 1 - meet.get()) * (APART - breath.get() * 10) + part.get() * PARTED);
   const uniforms = useDerivedValue(() => ({
     centre: [0, 0],
     gap: gap.get(),
     // One shape rests at 64. Past 1 the spring swells it, which is the only overshoot in the app.
-    r: 56 - 8 * Math.min(1, meet.get()) + 60 * Math.max(0, meet.get() - 1) - 12 * part.get(),
+    r: 56 - 8 * Math.min(1, meet.get()) + 60 * Math.max(0, meet.get() - 1) - 12 * part.get()
+      + 3 * rings.get() * (still ? 0 : 0.5 + 0.5 * Math.cos(6 * Math.PI * beat.get())), // swells as each ring leaves
     px,
     you: YOU,
     them: THEM,
     meet: MEETING,
+    beat: beat.get(),
+    pulse: rings.get(),
   }));
   const place = useDerivedValue(() => [
     { translateX: width.get() / 2 }, { translateY: height / 2 }, { scale },

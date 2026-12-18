@@ -91,5 +91,17 @@ export const touch = (deps: Deps) => {
       if (deal) return c.json({ kind: 'release', sessionId, deal, approval: await approval(deps, deal, sessionId, me) });
       const to = await must(deps.db.from('profiles').select('name, public_key').eq('id', session.owner_id).single());
       return c.json({ kind: 'pay', sessionId, to: { name: to.name, publicKey: to.public_key }, amount: session.amount });
+    })
+    .post('/decline', async (c) => {
+      const { sessionId } = await readBody<Api['POST /touch/decline']['body']>(c);
+      if (typeof sessionId !== 'string') return fail('BAD_REQUEST');
+      const payment = await must(deps.db.from('payments').select('id').eq('session_id', sessionId).maybeSingle());
+      if (payment) return c.json({ declined: false }); // too late, the money may be on its way
+      // The receiver's phone sees this change live. The session is used up, so the next touch needs a new one.
+      const rows = await must(
+        deps.db.from('touch_sessions').update({ status: 'expired' })
+          .match({ id: sessionId, touched_by: c.get('profile').id, status: 'touched' }).select('id'),
+      );
+      return c.json({ declined: !!rows?.length });
     });
 };

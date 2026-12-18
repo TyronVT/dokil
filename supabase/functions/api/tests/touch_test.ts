@@ -112,3 +112,17 @@ Deno.test('arming refuses a bad amount', async () => {
   }
   assert.equal(codeOf(await call(ben, 'POST /touch/arm', { kind: 'gift' })), 'BAD_REQUEST');
 });
+
+Deno.test('declining: only by the person who touched, and it uses the touch up', async () => {
+  const { call } = setup();
+  const [ben, ana, eve] = await Promise.all([makeUser('Ben'), makeUser('Ana'), makeUser('Eve')]);
+  const { sessionId, code } = (await call(ben, 'POST /touch/arm', { kind: 'pay' })).json;
+  const no = async (who: User) => (await call(who, 'POST /touch/decline', { sessionId })).json.declined;
+  assert.equal(await no(ana), false); // not touched yet
+  await call(ana, 'POST /touch/verify', { sessionId, code });
+  assert.deepEqual([await no(eve), await no(ben), await no(ana), await no(ana)], [false, false, true, false]);
+  const row = await must(db.from('touch_sessions').select().eq('id', sessionId).single());
+  assert.deepEqual([row.status, row.touched_name], ['expired', 'Ana']);
+  assert.equal(codeOf(await call(ana, 'POST /touch/verify', { sessionId, code })), 'TOUCH_USED');
+  assert.equal(codeOf(await call(ana, 'POST /touch/decline', {})), 'BAD_REQUEST');
+});

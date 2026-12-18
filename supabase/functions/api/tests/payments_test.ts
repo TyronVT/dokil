@@ -90,3 +90,18 @@ Deno.test('a payment the network refused is marked failed, and asks about its ow
   assert.ok(asked[0] >= expiry, 'never judged before the payment itself has expired');
   assert.equal((await rows())![0].status, 'failed');
 });
+
+Deno.test('a declined touch cannot pay, and a paid one cannot be declined', async () => {
+  const no = await touched();
+  assert.equal((await no.call(no.ana, 'POST /touch/decline', { sessionId: no.sessionId })).json.declined, true);
+  assert.equal(codeOf(await no.call(no.ana, 'POST /payments', await no.pay())), 'TOUCH_USED');
+  assert.deepEqual([no.chain.sent.length, (await no.rows())!.length], [0, 0]);
+
+  const yes = await touched();
+  const body = await yes.pay();
+  yes.chain.net.submitError = 'STELLAR_NO_ANSWER'; // saved, and still on its way
+  assert.equal((await yes.call(yes.ana, 'POST /payments', body)).json.payment.status, 'pending');
+  assert.equal((await yes.call(yes.ana, 'POST /touch/decline', { sessionId: yes.sessionId })).json.declined, false);
+  yes.chain.net.submitError = null;
+  assert.equal((await yes.call(yes.ana, 'POST /payments', body)).json.payment.status, 'success');
+});

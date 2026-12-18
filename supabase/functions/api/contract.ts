@@ -61,6 +61,8 @@ export type Api = {
       | { kind: 'pay'; sessionId: string; to: { name: string; publicKey: string }; amount: number | null }
       | { kind: 'release'; sessionId: string; deal: Deal; approval: Prepared };
   };
+  /** The person who touched will not confirm. `declined` is false when there is nothing left to decline. */
+  'POST /touch/decline': { body: { sessionId: string }; reply: { declined: boolean } };
   'POST /payments': { body: { sessionId: string; signedXdr: string }; reply: { payment: Payment } };
 
   'POST /deals': { body: { title: string; price: number; currency: string; meetBy: string }; reply: { deal: Deal } };

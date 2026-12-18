@@ -13,7 +13,7 @@ import { sendPayment } from '../../features/pay/send';
 import { useRunningPayment } from '../../features/pay/useRunningPayment';
 import { useNfcStatus } from '../../features/touch/useNfcStatus';
 import { useSendTouch } from '../../features/touch/useSendTouch';
-import { verifyTouch } from '../../features/touch/verify';
+import { declineTouch, verifyTouch } from '../../features/touch/verify';
 import { useMe } from '../../features/wallet/useMe';
 import { errorText } from '../../lib/api';
 import { hasCode } from '../../lib/errors';
@@ -56,9 +56,12 @@ export default function SendTouch() {
     setChecking(true);
     try {
       const reply = await verifyTouch(read);
-      if (mine !== attempt.current) return;
+      if (mine !== attempt.current) return declineTouch(reply.sessionId);
       if (reply.kind === 'pay') setTarget(reply);
-      else setRefused('That phone has a deal open. Open the deal to collect it');
+      else {
+        declineTouch(reply.sessionId);
+        setRefused('That phone has a deal open. Open the deal to collect it');
+      }
     } catch (e) {
       if (mine === attempt.current) setRefused(errorText(e));
     } finally {
@@ -71,7 +74,19 @@ export default function SendTouch() {
     void playNote('send');
     void check(proof);
   }, [proof]);
-  useEffect(() => () => { attempt.current++; }, []);
+  // Leaving the screen without an answer is a no as well.
+  const asking = useRef<string | null>(null);
+  asking.current = target && !busy && !payment && !unclear ? target.sessionId : null;
+  useEffect(() => () => {
+    attempt.current++;
+    if (asking.current) declineTouch(asking.current);
+  }, []);
+
+  function cancel() {
+    if (!target) return;
+    declineTouch(target.sessionId);
+    touchAgain("You didn't confirm. Nothing was sent");
+  }
 
   function startOver() {
     attempt.current++;
@@ -172,7 +187,7 @@ export default function SendTouch() {
 
       <AmountSheet
         open={!!target && usdc === 0}
-        onClose={startOver}
+        onClose={cancel}
         title={`How much for ${them}?`}
         currency={currency}
         action="Next"
@@ -190,7 +205,7 @@ export default function SendTouch() {
         action={`Send ${label}`}
         icon={Send}
         onConfirm={send}
-        onClose={startOver}
+        onClose={cancel}
         error={sendError ?? (busy || payment ? null : short)} // the balance already drops while it is being sent
         busy={busy}
         disabled={!!short}

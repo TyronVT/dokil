@@ -25,7 +25,7 @@ export default function Receive() {
   const [byCode, setByCode] = useState(false);
   const [asking, setAsking] = useState(false);
   const [asked, setAsked] = useState<{ amount: number; usdc: number } | null>(null);
-  const { state, who, code, error, payment, retry } = useReceive({ kind: 'pay', amount: asked?.usdc, enabled: true });
+  const { state, who, missed, code, error, payment, retry } = useReceive({ kind: 'pay', amount: asked?.usdc, enabled: true });
 
   useEffect(() => {
     if (state === 'touched') void playNote('receive');
@@ -68,8 +68,10 @@ export default function Receive() {
       <Screen title="Receive" back>
         <View style={styles.code}>
           {code ? <QrCode value={code} size={240} label="Payment code for the other phone" /> : <Skeleton width={240} height={240} />}
-          <Txt v="heading" style={styles.center}>Ask them to scan this code</Txt>
-          <Txt tone="text2" style={styles.center}>They tap Send, then point their camera at it.</Txt>
+          <Txt v="heading" style={styles.center} accessibilityLiveRegion="polite">{missed ?? 'Ask them to scan this code'}</Txt>
+          <Txt tone="text2" style={styles.center}>
+            {missed ? 'They can scan this code to try again' : 'They tap Send, then point their camera at it.'}
+          </Txt>
         </View>
         {ask}
         {nfc === 'unsupported' ? null : (
@@ -87,7 +89,7 @@ export default function Receive() {
     : state === 'touched' ? (who ? `${who} is confirming` : 'One moment')
     : off ? 'NFC is off. Turn it on so the phones can touch'
     : state === 'preparing' ? null
-    : 'Hold your phones back to back';
+    : missed ?? 'Hold your phones back to back';
 
   const footer = got ? <DoneFooter onDone={goHome} />
     : failed || state === 'error' ? <Button label="Try again" icon={RotateCw} onPress={retry} />
@@ -101,6 +103,7 @@ export default function Receive() {
         flow="in"
         back={!got}
         state={got ? 'done' : failed || state === 'error' ? 'failed' : state === 'touched' ? 'met' : 'waiting'}
+        pulse={state === 'touched'}
         you={profile?.name}
         them={got?.from_name ?? who ?? undefined}
         text={text}
@@ -110,6 +113,7 @@ export default function Receive() {
           <DoneDetails usdc={got.amount} currency={currency} rate={rate} txHash={got.tx_hash} />
         ) : open ? (
           <>
+            {missed && !off ? <Txt tone="text2" style={styles.center}>Hold your phones back to back to try again</Txt> : null}
             {off ? null : ask}
             <CodeInstead who="Sender" onPress={() => setByCode(true)} />
           </>

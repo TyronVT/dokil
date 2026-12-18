@@ -43,7 +43,7 @@ export const payments = (deps: Deps) =>
     const hash = txHash(tx);
 
     const session = await must(
-      deps.db.from('touch_sessions').select('id, kind, amount, touched_by, owner_id').eq('id', sessionId).maybeSingle(),
+      deps.db.from('touch_sessions').select('id, kind, status, amount, touched_by, owner_id').eq('id', sessionId).maybeSingle(),
     );
     if (!session || session.kind !== 'pay' || session.touched_by !== me.id) return fail('TOUCH_INVALID');
     const to = await must(deps.db.from('profiles').select('id, name, public_key').eq('id', session.owner_id).single());
@@ -52,6 +52,7 @@ export const payments = (deps: Deps) =>
       await must(deps.db.from('payments').select().eq('session_id', sessionId).maybeSingle());
     let payment = await saved();
     if (!payment) {
+      if (session.status !== 'touched') return fail('TOUCH_USED'); // they were told that nothing is coming
       const wrong = await checkPayment(tx, {
         from: me.public_key, to: to.public_key, sessionId, amount: session.amount === null ? null : String(session.amount),
       });

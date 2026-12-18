@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Api, Payment, TouchKind } from '../../../supabase/functions/api/contract';
 import { useLive } from '../../hooks/useLive';
@@ -11,7 +12,8 @@ import { useNfcStatus } from './useNfcStatus';
 /** A session lives 2 minutes. Counted from the answer, so it does not matter if this phone's clock is off. */
 const RENEW_MS = 100_000;
 const DEAD_MS = 120_000;
-const SILENCE_MS = 20_000;
+/** A phone that says no tells us. This is for one that was switched off or lost its connection. */
+const SILENCE_MS = 60_000;
 const RETRY_MS = 3000;
 
 type Session = Api['POST /touch/arm']['reply'] & { armedAt: number };
@@ -24,6 +26,7 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
   const [who, setWho] = useState<string | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [missed, setMissed] = useState<string | null>(null); // why the last touch came to nothing
   const [news, setNews] = useState(0); // every sign of life from the other side starts the silence again
   const [round, setRound] = useState(0);
   // Every session of this visit, newest first. Someone who takes long to confirm still pays into an older one.
@@ -43,6 +46,7 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
     setSession(null);
     setTouched(false);
     setWho(null);
+    setMissed(null);
     setError(null);
     arm().then((s) => { if (on) setSession(s); }, (e) => { if (on) setError(errorText(e)); });
     return () => { on = false; };
@@ -57,6 +61,7 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
       try {
         const next = await arm();
         if (!on) return;
+        if (touched) setMissed(`No answer from ${who ?? 'the other phone'} yet`);
         setSession(next);
         setTouched(false);
         setWho(null);
@@ -81,6 +86,7 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
   const off = useNfcStatus() === 'off'; // armed again once it is on
   useTouchReceiver(enabled && !off && payment?.status !== 'success' ? armed : null, () => {
     setTouched(true);
+    setMissed(null);
     setNews((n) => n + 1);
   });
 
@@ -89,7 +95,8 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
     if (!asked.length) return;
     const [touch, paid] = await Promise.all([
       rows(
-        supabase.from('touch_sessions').select('id, touched_name, touched_at').in('id', asked).eq('status', 'touched')
+        supabase.from('touch_sessions').select('id, status, touched_name, touched_at').in('id', asked)
+          .in('status', ['touched', 'expired'])
           .order('touched_at', { ascending: false }).limit(1).maybeSingle(),
       ),
       kind === 'pay'
@@ -99,7 +106,7 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
         : null,
     ]);
     if (!ids.current.includes(asked[0])) return; // started again while this was on its way
-    const now = [touch?.id, touch?.touched_at, paid?.id, paid?.status].join();
+    const now = [touch?.id, touch?.status, touch?.touched_at, paid?.id, paid?.status].join();
     if (now === seen.current) return;
     seen.current = now;
     if (paid) {
@@ -107,8 +114,15 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
       setWho(paid.from_name);
       setTouched(true);
       refreshMoney(); // a pending one is also looked up by the server when the balance is read
+    } else if (touch?.status === 'expired') { // they said no
+      setTouched(false);
+      setWho(null);
+      setMissed(`${touch.touched_name} didn't confirm. No money moved`);
+      if (touch.id === asked[0]) setSession((s) => s && { ...s, armedAt: 0 }); // used up, so take a new one now
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } else if (touch) {
       setTouched(true);
+      setMissed(null);
       setWho(touch.touched_name);
       setNews((n) => n + 1);
     }
@@ -129,6 +143,8 @@ export function useReceive({ kind, amount, dealId, enabled }: Options) {
   return {
     state,
     who,
+    /** Why the last touch came to nothing. Another touch works already. */
+    missed,
     /** For the QR code. Only for `pay`. */
     code: session?.code ? `dokil://pay/${session.sessionId}/${session.code}` : null,
     error,
