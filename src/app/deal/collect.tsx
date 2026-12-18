@@ -17,6 +17,7 @@ import { useNfcStatus } from '../../features/touch/useNfcStatus';
 import { useSendTouch } from '../../features/touch/useSendTouch';
 import { verifyTouch } from '../../features/touch/verify';
 import { useMe } from '../../features/wallet/useMe';
+import { phoneKind } from '../../lib/biometry';
 import { errorText, hasCode } from '../../lib/errors';
 import { playNote } from '../../lib/sound';
 
@@ -140,7 +141,10 @@ export default function Collect() {
         {paid ? (
           <DoneDetails usdc={deal.usdc_amount ?? 0} currency={deal.price_currency} rate={priceRate(deal)} txHash={deal.release_tx} />
         ) : idle && nfc === 'ready' ? (
-          <Txt tone="text2" style={styles.center}>When you're happy with it, hold your phones back to back</Txt>
+          <>
+            <Txt tone="text2" style={styles.center}>When you're happy with it, hold your phones back to back</Txt>
+            <Txt v="caption" tone="text3" style={styles.center}>{phoneKind === 'iPhone' ? 'Both phones must be iPhones' : 'Both phones must be Android'}</Txt>
+          </>
         ) : null}
       </TouchStage>
       <ConfirmSheet

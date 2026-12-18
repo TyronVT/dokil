@@ -14,6 +14,7 @@ import { DoneDetails, DoneFooter, TouchStage } from '../../features/pay/componen
 import { useNfcStatus } from '../../features/touch/useNfcStatus';
 import { useReceive } from '../../features/touch/useReceive';
 import { useMe } from '../../features/wallet/useMe';
+import { phoneKind } from '../../lib/biometry';
 import { afterFee } from '../../lib/money';
 import { playNote } from '../../lib/sound';
 
@@ -88,7 +89,10 @@ export default function HandOver() {
           txHash={deal.release_tx}
         />
       ) : open && state === 'ready' && !off ? (
-        <Txt tone="text2" style={styles.center}>Let {collector} look it over first</Txt>
+        <>
+          <Txt tone="text2" style={styles.center}>Let {collector} look it over first</Txt>
+          <Txt v="caption" tone="text3" style={styles.center}>{phoneKind === 'iPhone' ? 'Both phones must be iPhones' : 'Both phones must be Android'}</Txt>
+        </>
       ) : null}
     </TouchStage>
   );

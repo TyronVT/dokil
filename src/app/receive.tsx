@@ -1,11 +1,11 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
-import { Check, HandCoins, Nfc, QrCode as CodeIcon, RotateCw, Undo2 } from 'lucide-react-native';
+import { Check, HandCoins, Nfc, RotateCw, Undo2 } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import DokilNfc from '../../modules/dokil-nfc';
 import { Button, QrCode, Screen, Skeleton, Txt } from '../components';
-import { AmountSheet, DoneDetails, DoneFooter, TouchStage } from '../features/pay/components';
+import { AmountSheet, CodeInstead, DoneDetails, DoneFooter, TouchStage } from '../features/pay/components';
 import { useNfcStatus } from '../features/touch/useNfcStatus';
 import { useReceive } from '../features/touch/useReceive';
 import { NoRate } from '../features/wallet/components/NoRate';
@@ -111,7 +111,7 @@ export default function Receive() {
         ) : open ? (
           <>
             {off ? null : ask}
-            <Button kind="quiet" label="Use a code instead" icon={CodeIcon} onPress={() => setByCode(true)} />
+            <CodeInstead who="Sender" onPress={() => setByCode(true)} />
           </>
         ) : null}
       </TouchStage>

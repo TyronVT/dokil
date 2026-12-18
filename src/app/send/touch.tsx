@@ -1,13 +1,13 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowRight, House, Nfc, QrCode, RotateCw, Send } from 'lucide-react-native';
+import { ArrowRight, House, Nfc, RotateCw, Send } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import DokilNfc, { type TouchProof } from '../../../modules/dokil-nfc';
 import type { Api, Payment } from '../../../supabase/functions/api/contract';
 import { Button, Screen } from '../../components';
 import {
-  AmountSheet, CodeScanner, ConfirmSheet, DoneDetails, DoneFooter, local, shortBy, TouchStage, typedUsdc,
+  AmountSheet, CodeInstead, CodeScanner, ConfirmSheet, DoneDetails, DoneFooter, local, shortBy, TouchStage, typedUsdc,
 } from '../../features/pay/components';
 import { sendPayment } from '../../features/pay/send';
 import { useRunningPayment } from '../../features/pay/useRunningPayment';
@@ -166,7 +166,7 @@ export default function SendTouch() {
         {done ? (
           <DoneDetails usdc={done.amount} currency={currency} rate={rate} txHash={done.tx_hash} />
         ) : idle ? (
-          <Button kind="quiet" label="Use a code instead" icon={QrCode} onPress={() => setByCode(true)} />
+          <CodeInstead who="Receiver" onPress={() => setByCode(true)} />
         ) : null}
       </TouchStage>
 
