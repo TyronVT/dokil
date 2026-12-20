@@ -6,9 +6,15 @@ It runs on Stellar testnet. The money in it is test money.
 
 **Android app:** [Dokil 1.0.0](https://github.com/TyronVT/dokil/releases/tag/v1.0.0). Touch needs two Android phones with NFC. Without it, pay with a QR code.
 
-> **Missing: video.** Add the link here.
->
-> **Missing: explorer links.** Add one payment, one release and one refund from the app.
+**Video:** [Dokil demo on YouTube](https://youtu.be/ntdNCHnqKZQ)
+
+## Transactions on testnet
+
+| What happened | Amount | Transactions |
+|---|---|---|
+| Payment from one person to another | 0.62 USDC | [Payment](https://stellar.expert/explorer/testnet/tx/d434abd5f4c131c27bc9b89276ba532ffd8f5a2d448aa660cb6c797621766d1a) |
+| Deal paid out to the seller | 38.97 USDC | [Lock](https://stellar.expert/explorer/testnet/tx/f57f6558bdea30d6a6c5204a37ac0dff8b85a8e0e5eabd15e86c3140254b9acd), [collector's approval](https://stellar.expert/explorer/testnet/tx/3411391aa1a7efa8c751d54c078e8267bfe8f6082b50409c9588ee15b411bac9), [release](https://stellar.expert/explorer/testnet/tx/0cf903086dd013eb9533b8fd618e92deadb0abce88ac1540d9ef0f497cb47196) |
+| Deal refunded to the payer | 1.56 USDC | [Lock](https://stellar.expert/explorer/testnet/tx/8755a2aba31752bf4673583dda1b1fea5916a2f37dae31c65c55c9856d11d1dd), [refund](https://stellar.expert/explorer/testnet/tx/534b4cb6b7ec6801345fe106f0e3fba8437313a3abb0cf27ed1d1728b6bfbda7) |
 
 ## How a deal works
 
